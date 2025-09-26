@@ -1,15 +1,15 @@
 package view;
 
 import model.Student;
-import model.repository.StudentRepository;
+import service.StudentService;
 
 import java.util.List;
 import java.util.Scanner;
 
 public class UI {
     static Scanner scanner = new Scanner(System.in);
-    private static final StudentRepository studentRepository = new StudentRepository();
-    public static void tumbnail(){
+    private static final StudentService studentService = new StudentService();
+    public static void thumbnails(){
         System.out.println("""
                 =====================
                         Menu
@@ -31,39 +31,36 @@ public class UI {
 
     public static void home(){
         while (true){
-            tumbnail();
+            thumbnails();
             switch (option()){
                 case 1-> {
                     System.out.println("Enter Student datils:");
                     System.out.print("Name:");
                     String name = scanner.nextLine().trim();
-
                     int age = -1;
-                    while (true) {
-                        try {
-                            System.out.print("Age: ");
-                            age = Integer.parseInt(scanner.nextLine());
-                            if (age <= 0) {
-                                System.out.println("Age must be a positive number.");
+                        while (true) {
+                            try {
+                                System.out.print("Age: ");
+                                age = Integer.parseInt(scanner.nextLine());
+                                if (age <= 0) {
+                                    System.out.println("Age must be a positive number.");
+                                    continue;
+                                }
+                                break;
+                            } catch (NumberFormatException e) {
+                                System.out.println("Invalid input. Please enter a valid integer for age.");
+                            }
+                        }
+                    String email = "";
+                        while (true) {
+                            System.out.print("Email: ");
+                            email = scanner.nextLine().trim();
+                            if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+                                System.out.println("Invalid email format. Try again.");
                                 continue;
                             }
                             break;
-                        } catch (NumberFormatException e) {
-                            System.out.println("Invalid input. Please enter a valid integer for age.");
                         }
-                    }
-
-                    String email = "";
-                    while (true) {
-                        System.out.print("Email: ");
-                        email = scanner.nextLine().trim();
-                        if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
-                            System.out.println("Invalid email format. Try again.");
-                            continue;
-                        }
-                        break;
-                    }
-
                     char grade;
                     while (true) {
                         System.out.print("Grade (A/B/C/D/F): ");
@@ -74,21 +71,20 @@ public class UI {
                         }
                         break;
                     }
-
                     double score = -1;
-                    while (true) {
-                        try {
-                            System.out.print("Score (0-100): ");
-                            score = Double.parseDouble(scanner.nextLine());
-                            if (score < 0 || score > 100) {
-                                System.out.println("Score must be between 0 and 100.");
-                                continue;
+                        while (true) {
+                            try {
+                                System.out.print("Score (0-100): ");
+                                score = Double.parseDouble(scanner.nextLine());
+                                if (score < 0 || score > 100) {
+                                    System.out.println("Score must be between 0 and 100.");
+                                    continue;
+                                }
+                                break;
+                            } catch (NumberFormatException e) {
+                                System.out.println("Invalid input. Please enter a number for score.");
                             }
-                            break;
-                        } catch (NumberFormatException e) {
-                            System.out.println("Invalid input. Please enter a number for score.");
                         }
-                    }
 
                     Student student = new Student();
                     student.setName(name);
@@ -96,12 +92,12 @@ public class UI {
                     student.setEmail(email);
                     student.setGrade(grade);
                     student.setScore(score);
-                    StudentRepository.insertStudent(student);
-                    System.out.println("Student added successfully!");
+                    studentService.addStudent(student);
+                    System.out.println("Student inserted successfully!");
                 }
                 case 2->{
                     System.out.println("Student List:");
-                    studentRepository.findAllStudents().stream()
+                    StudentService.getAllStudents().stream()
                             .forEach(System.out::println);
                 }
                 case 3->{
@@ -109,7 +105,7 @@ public class UI {
                     int id = scanner.nextInt();
                     scanner.nextLine();
 
-                    Student existingStudent = StudentRepository.findById(id);
+                    Student existingStudent = StudentService.getStudentById(id);
                     if (existingStudent == null) {
                         System.out.println("No student found with ID: " + id);
                     } else {
@@ -174,15 +170,14 @@ public class UI {
                         student.setEmail(email);
                         student.setGrade(grade);
                         student.setScore(score);
-
-                        StudentRepository.updateStudent(student);
+                        studentService.updateStudent(student);
                         System.out.println("Student updated successfully!");
                     }
                 }
                 case 4->{
                     System.out.print("Enter Student ID to delete:");
                     int id = scanner.nextInt();
-                    studentRepository.deleteProduct(id);
+                    studentService.deleteStudent(id);
                     System.out.println("Student deleted successfully!");
                 }
                 case 5->{
@@ -193,7 +188,7 @@ public class UI {
                     if (grade != 'A' && grade != 'B' && grade != 'C' && grade != 'D' && grade != 'F') {
                         System.out.println("Invalid grade! Please enter one of A, B, C, D, F.");
                     } else {
-                        List<Student> studentsByGrade = studentRepository.searchStudentByGrade(grade);
+                        List<Student> studentsByGrade = studentService.getStudentsByGrade(grade);
                         if (studentsByGrade.isEmpty()) {
                             System.out.println("No students found with grade: " + grade);
                         } else {
@@ -208,7 +203,7 @@ public class UI {
                     if(minScore <= 0 || minScore > 100) {
                         System.out.println("Please enter a value between 1 and 100.");
                     }else {
-                        List<Student> students = StudentRepository.getStudentsByMinScore(minScore);
+                        List<Student> students = studentService.getStudentsByMinScore(minScore);
                         System.out.println("=== Students with score >= " + minScore + " ===");
                         if (students.isEmpty()) {
                             System.out.println("No students found.");
@@ -218,7 +213,7 @@ public class UI {
                     }
                 }
                 case 7->{
-                    double avgScore = StudentRepository.calculateAverageScore();
+                    double avgScore = studentService.getAverageScore();
                     System.out.printf("Average score of all students: %.2f%n", avgScore);
                 }
                 case 8->{
